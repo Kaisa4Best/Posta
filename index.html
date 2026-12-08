@@ -734,6 +734,22 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
 .lg-art.has-photo ~ .lg-form input::placeholder { color: rgba(255,255,255,.6); }
 .lg-art.has-photo ~ .lg-form .err { color: #ffb4a6; }
 </style>
+<style>
+#ybCv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#ybLights{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:26px;pointer-events:none;z-index:6;overflow:hidden}
+#ybLights svg{display:block;width:100%;height:26px}
+.yb-b{animation:ybTw 2.6s ease-in-out infinite}
+@keyframes ybTw{0%,100%{opacity:.5}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.yb-b{animation:none}}
+.yb-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.yb-row:last-of-type{border-bottom:0}
+.yb-row p{margin:2px 0 0}
+.ybsw{position:relative;flex:none;width:52px;height:30px;padding:0;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);cursor:pointer;transition:background .2s}
+.ybsw .yb-knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.ybsw[aria-checked="true"]{background:var(--red)}
+.ybsw[aria-checked="true"] .yb-knob{transform:translateX(22px);background:#fff}
+.ybsw:disabled{opacity:.5}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -887,7 +903,7 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
         <button class="nav-item" type="button" data-tab="uygulama">Uygulama gibi aç</button>
         <button class="nav-item" type="button" data-tab="bdadmin" id="navBda" hidden>Doğum günü ayarları</button>
         <button class="nav-item" type="button" data-tab="botaktif" id="navBot" hidden>Bot Aktif Tut</button>
-        <button class="nav-item" type="button" data-tab="espakontrol" id="navEk" hidden>ESPA'yı kontrol et</button>
+        <button class="nav-item" type="button" data-tab="yilbasi" id="navYb" hidden>Yılbaşı süsleri</button>
       </div>
     </div>
     <div class="drawer-sep"></div>
@@ -1272,40 +1288,15 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
     </div>
   </section>
 
-  <!-- ESPA'yı kontrol et (yalnızca yönetici) -->
-  <section id="p-espakontrol" data-panel hidden>
-    <div class="sec-head"><h2>ESPA'yı kontrol et</h2><button class="link-btn" type="button" id="ekRef">Yenile</button></div>
-    <p class="muted small">Anahtarlık pil gitsin diye interneti kapalı tutar; arada bir kısa süre açılıp buradan gönderdiklerini alır. Mesajlar en geç 15 dakikada ekrana gelir. Kartı kapatıp açarsan ilk 90 saniye hemen alır.</p>
+  <!-- Yılbaşı süsleri (yalnızca yönetici) -->
+  <section id="p-yilbasi" data-panel hidden>
+    <div class="sec-head"><h2>Yılbaşı süsleri</h2></div>
+    <p class="muted small">Bu sayfayı yalnızca sen görürsün. Açtığın süsler sende de Elif'te de görünür, kapatınca ikisinde de kalkar.</p>
     <div class="panel" style="margin-top:12px">
-      <p id="ekState" role="status">Yükleniyor…</p>
-      <p class="err" id="ekErr" role="alert"></p>
-    </div>
-    <div class="panel" style="margin-top:12px">
-      <p class="sub-head">Ekrana mesaj</p>
-      <div class="field"><label for="ekKim">Kimden yazsın</label><input type="text" id="ekKim" maxlength="20" value="ESPA"></div>
-      <div class="field"><label for="ekMsg">Mesaj</label><textarea id="ekMsg" rows="2" maxlength="200" placeholder="Sevgilim günaydın"></textarea></div>
-      <div class="actions"><button class="btn primary" type="button" id="ekSend">Gönder</button></div>
-    </div>
-    <div class="panel" style="margin-top:12px">
-      <p class="sub-head">Gözlerin duygusu</p>
-      <div class="actions" id="ekEmo" style="flex-wrap:wrap"></div>
-    </div>
-    <div class="panel" style="margin-top:12px">
-      <p class="sub-head">Fotoğraf göster</p>
-      <div class="add-row"><select id="ekFoto" aria-label="Fotoğraf" style="flex:1"></select><button class="btn" type="button" id="ekFotoGo">Göster</button></div>
-    </div>
-    <div class="panel" style="margin-top:12px">
-      <p class="sub-head">Uyut</p>
-      <p class="muted small">Uyurken hiçbir komut almaz, süre bitince kendisi uyanır. Pil çok azsa işe yarar.</p>
-      <div class="add-row"><select id="ekUyku" aria-label="Uyku süresi" style="flex:1"><option value="30">30 dakika</option><option value="60">1 saat</option><option value="180">3 saat</option><option value="480">8 saat</option></select><button class="btn" type="button" id="ekUykuGo">Uyut</button></div>
-    </div>
-    <div class="panel" style="margin-top:12px">
-      <p class="sub-head">WiFi ağları</p>
-      <p class="muted small">En fazla 4 ağ. Kart bir sonraki bağlanışında listeyi alır; yeni ağ hemen değil, en geç 15 dakika sonra etkili olur. Evde ve dışarıda kullanılacak ağları buraya ekle.</p>
-      <div id="ekWifi"></div>
-      <div class="field"><label for="ekSsid">Ağ adı</label><input type="text" id="ekSsid" maxlength="32" autocomplete="off"></div>
-      <div class="field"><label for="ekPw">Şifre</label><input type="text" id="ekPw" maxlength="63" autocomplete="off"></div>
-      <div class="actions"><button class="btn" type="button" id="ekWifiAdd">Ağı ekle</button></div>
+      <div class="yb-row"><div><strong>Kar yağışı</strong><p class="muted small">Ekranda hafif hafif kar taneleri düşer.</p></div><button type="button" class="ybsw" role="switch" aria-checked="false" id="ybSnow" aria-label="Kar yağışı"><span class="yb-knob"></span></button></div>
+      <div class="yb-row"><div><strong>Işık dizisi</strong><p class="muted small">Ekranın üstünde yanıp sönen renkli ışıklar.</p></div><button type="button" class="ybsw" role="switch" aria-checked="false" id="ybDeco" aria-label="Işık dizisi"><span class="yb-knob"></span></button></div>
+      <div class="yb-row"><div><strong>Yalnızca bu cihazda önizle</strong><p class="muted small">Elif'e göstermeden nasıl göründüğüne bak.</p></div><button type="button" class="ybsw" role="switch" aria-checked="false" id="ybPv" aria-label="Önizleme"><span class="yb-knob"></span></button></div>
+      <p class="muted small" id="ybNote" role="status"></p>
     </div>
   </section>
 
@@ -2032,8 +2023,8 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
   }
 
   function applyTab() {
-    var tab = ['bugun', 'anilar', 'liste', 'zaman', 'albumler', 'harita', 'takvim', 'mesafe', 'cizim', 'ilac', 'espa', 'kupon', 'oyun', 'kitap', 'dilek', 'mektup', 'hediye', 'ozet', 'uygulama', 'bildirim', 'muzik', 'dogumgunu', 'rozet', 'bdadmin', 'cark', 'botaktif', 'espakontrol'].indexOf(state.tab) >= 0 ? state.tab : 'bugun';
-    if ((tab === 'bdadmin' || tab === 'botaktif' || tab === 'espakontrol') && !isAdmin()) tab = 'bugun';
+    var tab = ['bugun', 'anilar', 'liste', 'zaman', 'albumler', 'harita', 'takvim', 'mesafe', 'cizim', 'ilac', 'espa', 'kupon', 'oyun', 'kitap', 'dilek', 'mektup', 'hediye', 'ozet', 'uygulama', 'bildirim', 'muzik', 'dogumgunu', 'rozet', 'bdadmin', 'cark', 'botaktif', 'yilbasi'].indexOf(state.tab) >= 0 ? state.tab : 'bugun';
+    if ((tab === 'bdadmin' || tab === 'botaktif' || tab === 'yilbasi') && !isAdmin()) tab = 'bugun';
     if (tab === 'dogumgunu' && !(isAdmin() || (window.bdUnlockedNow && window.bdUnlockedNow()))) tab = 'bugun';
     $$('[data-panel]').forEach(function (p) { p.hidden = p.id !== 'p-' + tab; });
     if (window.paintNav) window.paintNav();
@@ -2048,7 +2039,7 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
     if (tab === 'rozet' && window.bdRenderBadges) setTimeout(window.bdRenderBadges, 0);
     if (tab === 'bdadmin' && window.bdaFill) setTimeout(window.bdaFill, 0);
     if (tab === 'botaktif' && window.botLoad) setTimeout(window.botLoad, 0);
-    if (tab === 'espakontrol' && window.ekLoad) setTimeout(window.ekLoad, 0);
+    if (tab === 'yilbasi' && window.ybPaint) setTimeout(window.ybPaint, 0);
     if (tab === 'espa' && window.espaShow) setTimeout(window.espaShow, 0);
     if (tab === 'ilac' && window.renderMeds) setTimeout(window.renderMeds, 0);
     $$('.nav-item[data-tab]').forEach(function (b) {
@@ -2435,7 +2426,7 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
 
 
   /* ---------- Menü grupları ---------- */
-  var NAVG = { anilar: ['anilar', 'zaman', 'albumler', 'harita', 'ozet', 'kitap'], plan: ['liste', 'takvim', 'dilek', 'hediye'], aramiz: ['bildirim', 'mektup', 'mesafe', 'cizim', 'ilac', 'kupon', 'oyun', 'espa', 'dogumgunu', 'cark', 'rozet'], diger: ['muzik', 'uygulama', 'bdadmin', 'botaktif', 'espakontrol'] };
+  var NAVG = { anilar: ['anilar', 'zaman', 'albumler', 'harita', 'ozet', 'kitap'], plan: ['liste', 'takvim', 'dilek', 'hediye'], aramiz: ['bildirim', 'mektup', 'mesafe', 'cizim', 'ilac', 'kupon', 'oyun', 'espa', 'dogumgunu', 'cark', 'rozet'], diger: ['muzik', 'uygulama', 'bdadmin', 'botaktif', 'yilbasi'] };
   function navOpenSet() { try { return JSON.parse(LS.get('posta:navopen') || '[]') || []; } catch (e) { return []; } }
   window.paintNav = paintNav;
   function paintNav() {
@@ -2652,20 +2643,24 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
     $('#wishList').innerHTML = h;
   }
 
-  function leftOn(l) { return l && l.createdAt ? new Date(l.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; }
+  function leftOn(l) {
+    var c = l && +l.createdAt; if (!c) return '';
+    var d = new Date(c); if (isNaN(d.getTime())) return '';
+    return '<p class="muted small">' + esc(fmtLong({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() })) + ' tarihinde bırakıldı</p>';
+  }
   function renderLetters() {
     var t = todayYMD(), mine = X.letters.filter(function (l) { return l.to === state.me; }).sort(byTime).reverse(),
         sent = X.letters.filter(function (l) { return l.by === state.me; }).sort(byTime).reverse();
     var h = '<p class="sub-head">Bana gelenler</p>';
     h += mine.length ? mine.map(function (l) {
       var od = parseYMD(l.openAt), left = od ? daysBetween(t, od) : 0;
-      if (left > 0) return '<div class="panel lock" style="margin-top:10px"><p class="stamp">KİLİTLİ</p><p><strong>' + esc(authorOf(l.by)) + '</strong> sana bir mektup bıraktı.</p><p class="muted small">' + (leftOn(l) ? esc(leftOn(l)) + ' tarihinde bırakıldı. ' : '') + esc(fmtLong(od)) + ' tarihinde açılır (' + left + ' gün sonra).</p></div>';
-      return '<div class="panel" style="margin-top:10px"><p class="stamp">' + esc(authorOf(l.by)).toLocaleUpperCase('tr-TR') + ' · ' + esc(fmtStamp(l.openAt)) + '</p>' + (leftOn(l) ? '<p class="muted small">' + esc(leftOn(l)) + ' tarihinde bırakıldı</p>' : '') + '<p class="mem-text">' + esc(l.text) + '</p></div>';
+      if (left > 0) return '<div class="panel lock" style="margin-top:10px"><p class="stamp">KİLİTLİ</p><p><strong>' + esc(authorOf(l.by)) + '</strong> sana bir mektup bıraktı.</p><p class="muted small">' + esc(fmtLong(od)) + ' tarihinde açılır (' + left + ' gün sonra).</p>' + leftOn(l) + '</div>';
+      return '<div class="panel" style="margin-top:10px"><p class="stamp">' + esc(authorOf(l.by)).toLocaleUpperCase('tr-TR') + ' · ' + esc(fmtStamp(l.openAt)) + '</p>' + leftOn(l) + '<p class="mem-text">' + esc(l.text) + '</p></div>';
     }).join('') : '<p class="muted">Henüz sana yazılmış mektup yok.</p>';
     h += '<p class="sub-head">Yazdıklarım</p>';
     h += sent.length ? sent.map(function (l) {
       var od = parseYMD(l.openAt), left = od ? daysBetween(t, od) : 0;
-      return '<div class="panel" style="margin-top:10px"><p class="stamp">' + (left > 0 ? 'AÇILIŞ: ' + esc(fmtStamp(l.openAt)) : 'AÇILDI') + '</p>' + (leftOn(l) ? '<p class="muted small">' + esc(leftOn(l)) + ' tarihinde bırakıldı</p>' : '') + '<p class="mem-text">' + esc(l.text) + '</p><p style="margin-top:6px">' + delBtn('letters', l.id) + '</p></div>';
+      return '<div class="panel" style="margin-top:10px"><p class="stamp">' + (left > 0 ? 'AÇILIŞ: ' + esc(fmtStamp(l.openAt)) : 'AÇILDI') + '</p>' + leftOn(l) + '<p class="mem-text">' + esc(l.text) + '</p><p style="margin-top:6px">' + delBtn('letters', l.id) + '</p></div>';
     }).join('') : '<p class="muted">Yazdığın mektup yok.</p>';
     $('#letList').innerHTML = h;
   }
@@ -4033,6 +4028,7 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
       renderShow(); renderWelcomeAdmin(); if (inMain()) renderHomeShow();
     }, onErr);
     state.startData = function () {
+      ybWatch(db, onErr);
     db.collection('memories').onSnapshot(function (snap) {
       state.memories = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
       if (inMain()) { renderMemories(); renderHome(); renderTimeline(); renderHarita(); }
@@ -4179,7 +4175,7 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
     if (nb) { nb.hidden = !(adm || unl); nb.textContent = adm && !unl ? 'Doğum günü (önizleme)' : 'Doğum günü'; }
     if (na) na.hidden = !adm;
     var nbt = $('#navBot'); if (nbt) nbt.hidden = !adm;
-    var nek = $('#navEk'); if (nek) nek.hidden = !adm;
+    var nyb = $('#navYb'); if (nyb) nyb.hidden = !adm;
     document.body.classList.toggle('bday-day', bdIsToday());
     bdBanner();
     if (!$('#p-dogumgunu').hidden) bdRenderMem();
@@ -4551,68 +4547,6 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
   }
   window.bdaFill = bdaFill;
 
-  /* ---------- ESPA'yı kontrol et ---------- */
-  var EKERR = { auth: 'Oturumun dolmuş olabilir, çıkış yapıp tekrar gir.', forbidden: 'Bu sayfa yalnızca yönetici içindir.', bad_request: 'Eksik ya da geçersiz bilgi.', wifi_full: 'En fazla 4 ağ eklenebilir, önce birini sil.', db: 'Kaydedilemedi.', network: 'Bağlantı kurulamadı. İnternetini kontrol et.', not_found: 'ESPA kontrol fonksiyonu kurulmamış.' };
-  var EKEMO = [['Mutlu', 0], ['Aşık', 1], ['Kızgın', 2], ['Şaşkın', 3], ['Başı donmuş', 4], ['Göz kırpma', 5], ['Uykulu', 6], ['Üzgün', 7], ['Yorgun', 8]];
-  function ekCall(body) { return window.__host.use('fn').then(function (fn) { return fn.call('espa-kontrol', body); }); }
-  function ekErr(e) {
-    var c = e && e.code; $('#ekErr').textContent = EKERR[c] || (e && e.status === 404 ? EKERR.not_found : EKERR.network) + (e && e.detail ? ' [' + String(e.detail).slice(0, 160) + ']' : '');
-  }
-  function ekPaint(r) {
-    var t = 'Durum alınamadı.';
-    if (r) {
-      if (!r.son) t = 'Kart henüz hiç bağlanmadı.';
-      else {
-        var dk = Math.max(0, Math.round((Date.now() - new Date(r.son).getTime()) / 60000));
-        t = 'Kart en son ' + (dk < 1 ? 'az önce' : dk < 60 ? dk + ' dakika önce' : Math.round(dk / 60) + ' saat önce') + ' bağlandı' + (r.pil != null ? ' · Pil %' + r.pil : '') + '.';
-      }
-      t += r.bekleyen ? ' Bekleyen ' + r.bekleyen + ' komut var.' : '';
-    }
-    $('#ekState').textContent = t;
-    var box = $('#ekWifi'); box.innerHTML = '';
-    ((r && r.aglar) || []).forEach(function (a) {
-      var d = document.createElement('div'); d.className = 'add-row'; d.style.marginBottom = '8px';
-      var sp = document.createElement('span'); sp.style.flex = '1'; sp.textContent = a.ssid;
-      var b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = 'Sil';
-      b.addEventListener('click', function () { b.disabled = true; ekRun({ action: 'wifi_del', id: a.id }); });
-      d.appendChild(sp); d.appendChild(b); box.appendChild(d);
-    });
-    if (!box.children.length) box.innerHTML = '<p class="muted small">Henüz ağ eklenmemiş.</p>';
-  }
-  function ekRun(body, done) {
-    $('#ekErr').textContent = '';
-    return ekCall(body).then(function (r) { ekPaint(r); if (done) done(r); }, ekErr);
-  }
-  function ekLoad() {
-    var f = $('#ekFoto');
-    if (f && !f.children.length) { f.innerHTML = '<option value="0">Sıradaki</option>' + Array.from({ length: 13 }, function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '. fotoğraf</option>'; }).join(''); }
-    var em = $('#ekEmo');
-    if (em && !em.children.length) EKEMO.forEach(function (x) {
-      var b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = x[0];
-      b.addEventListener('click', function () { ekRun({ action: 'send', tur: 'goz', deger: x[1] }, function () { toast('Gönderildi'); }); });
-      em.appendChild(b);
-    });
-    $('#ekErr').textContent = '';
-    ekCall({ action: 'status' }).then(ekPaint, function (e) { $('#ekState').textContent = 'Durum alınamadı.'; ekErr(e); });
-  }
-  window.ekLoad = ekLoad;
-  $('#ekRef').addEventListener('click', ekLoad);
-  $('#ekSend').addEventListener('click', function () {
-    var m = $('#ekMsg').value.trim(); if (!m) { $('#ekErr').textContent = 'Önce bir mesaj yaz.'; return; }
-    var b = this; b.disabled = true;
-    ekRun({ action: 'send', tur: 'mesaj', kimden: $('#ekKim').value.trim() || 'ESPA', metin: m }, function () { $('#ekMsg').value = ''; toast('Gönderildi, ESPA bağlanınca ekrana gelir'); });
-    setTimeout(function () { b.disabled = false; }, 1200);
-  });
-  $('#ekFotoGo').addEventListener('click', function () { ekRun({ action: 'send', tur: 'foto', deger: parseInt($('#ekFoto').value) || 0 }, function () { toast('Gönderildi'); }); });
-  $('#ekUykuGo').addEventListener('click', function () {
-    var b = this; if (!armed(b)) return;
-    ekRun({ action: 'send', tur: 'uyku', deger: parseInt($('#ekUyku').value) || 30 }, function () { toast('Uyutma komutu gönderildi'); });
-  });
-  $('#ekWifiAdd').addEventListener('click', function () {
-    var ss = $('#ekSsid').value.trim(); if (!ss) { $('#ekErr').textContent = 'Ağ adını yaz.'; return; }
-    ekRun({ action: 'wifi_add', ssid: ss, sifre: $('#ekPw').value }, function () { $('#ekSsid').value = ''; $('#ekPw').value = ''; toast('Ağ eklendi'); });
-  });
-
   /* ---------- Bot Aktif Tut ---------- */
   var BOTERR = { auth: 'Oturumun dolmuş olabilir, çıkış yapıp tekrar gir.', forbidden: 'Bu sayfa yalnızca yönetici içindir.', bad_token: 'Bot tokeni geçersiz görünüyor. BotFather\'dan tekrar kopyala.', webhook: 'Telegram bağlantıyı kabul etmedi.', no_token: 'Önce bot tokenini yaz.', bad_id: 'Telegram numarası yalnızca rakam olmalı.', bad_pw: 'Şifre 3-40 karakter olmalı.', not_found: 'Fonksiyon bulunamadı: Supabase\'de espa-bot adlı fonksiyonu oluşturmalısın.', network: 'Bağlantı kurulamadı.', server: 'Sunucu hatası, tekrar dene.' };
   function botCall(body) {
@@ -4772,6 +4706,95 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
     var o = Object.assign({}, CK.custom); delete o[CK.kind]; o.at = Date.now();
     state.db.doc('seen/cark').set(o).then(function () { toast('Varsayılan liste geri geldi.'); }).catch(fail);
   });
+
+  /* --- yılbaşı süsleri (kar + ışık dizisi) --- */
+  var YB = { cfg: null, raf: 0, cv: null, cx: null, w: 0, h: 0, fl: [], dark: false, tD: 0, tL: 0, ready: false };
+  function ybPv() { return LS.get('posta:yb:pv') === '1'; }
+  function ybOn(k) { return ybPv() || !!(YB.cfg && YB.cfg[k]); }
+  function ybReduced() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function ybIsDark() { var t = document.documentElement.getAttribute('data-theme'); if (t) return t === 'dark'; try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } }
+  function ybFit() {
+    if (YB.cv) {
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      YB.w = window.innerWidth; YB.h = window.innerHeight;
+      YB.cv.width = Math.round(YB.w * d); YB.cv.height = Math.round(YB.h * d);
+      YB.cx.setTransform(d, 0, 0, d, 0, 0);
+      var n = Math.round(Math.min(70, Math.max(28, YB.w / 9)));
+      while (YB.fl.length < n) YB.fl.push(ybFlake(true));
+      YB.fl.length = n;
+    }
+    ybLightsFit();
+  }
+  function ybFlake(anywhere) {
+    return { x: Math.random() * (YB.w || 400), y: anywhere ? Math.random() * (YB.h || 700) : -8, r: 1.3 + Math.random() * 2.2, v: 0.35 + Math.random() * 0.9, p: Math.random() * 6.28, s: 0.01 + Math.random() * 0.02, a: 0.25 + Math.random() * 0.5 };
+  }
+  function ybLoop(t) {
+    YB.raf = requestAnimationFrame(ybLoop);
+    if (document.hidden) { YB.tL = t; return; }
+    var dt = Math.min(3, Math.max(0.2, (t - (YB.tL || t)) / 16.7)); YB.tL = t;
+    if (t - YB.tD > 2000) { YB.tD = t; YB.dark = ybIsDark(); }
+    var cx = YB.cx, W = YB.w, H = YB.h, i, f;
+    cx.clearRect(0, 0, W, H);
+    cx.fillStyle = 'rgba(255,255,255,.92)'; cx.strokeStyle = 'rgba(105,135,180,.6)'; cx.lineWidth = 1;
+    for (i = 0; i < YB.fl.length; i++) {
+      f = YB.fl[i];
+      f.p += f.s * dt; f.y += f.v * dt; f.x += (Math.sin(f.p) * f.a + 0.12) * dt;
+      if (f.y > H + 6 || f.x > W + 8) { YB.fl[i] = f = ybFlake(false); if (Math.random() < 0.3) { f.x = -6; f.y = Math.random() * H; } }
+      else if (f.x < -8) f.x = W + 6;
+      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.2832); cx.fill();
+      if (!YB.dark) cx.stroke();
+    }
+  }
+  function ybSnow(on) {
+    if (on && ybReduced()) on = false;
+    if (!on) {
+      if (YB.raf) { cancelAnimationFrame(YB.raf); YB.raf = 0; }
+      if (YB.cv) { YB.cv.remove(); YB.cv = null; YB.cx = null; YB.fl = []; }
+      return;
+    }
+    if (YB.cv) return;
+    var cv = document.createElement('canvas'); cv.id = 'ybCv'; cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv); YB.cv = cv; YB.cx = cv.getContext('2d'); YB.dark = ybIsDark(); YB.fl = [];
+    ybFit(); YB.tL = 0; YB.raf = requestAnimationFrame(ybLoop);
+  }
+  function ybLights(on) {
+    var el = document.getElementById('ybLights');
+    if (!on) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'ybLights'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
+    ybLightsFit();
+  }
+  function ybLightsFit() {
+    var el = document.getElementById('ybLights'); if (!el) return;
+    var W = window.innerWidth, n = Math.max(6, Math.round(W / (W < 500 ? 36 : 48))), sw = W / n, cols = ['#e0433a', '#f2b53c', '#3fa56b', '#4a8fd8', '#ec7aa0'], d = 'M0 2', b = '', i, x0, mid;
+    for (i = 0; i < n; i++) {
+      x0 = i * sw; mid = x0 + sw / 2;
+      d += ' Q' + mid.toFixed(1) + ' 15 ' + (x0 + sw).toFixed(1) + ' 2';
+      b += '<g class="yb-b" style="animation-delay:' + ((i * 0.37) % 2.6).toFixed(2) + 's"><rect x="' + (mid - 1.5).toFixed(1) + '" y="7" width="3" height="3.5" rx="1" fill="#55705f"/><ellipse cx="' + mid.toFixed(1) + '" cy="14" rx="3.6" ry="4.6" fill="' + cols[i % cols.length] + '"/></g>';
+    }
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' 26" preserveAspectRatio="none" focusable="false"><path d="' + d + '" fill="none" stroke="#55705f" stroke-width="1.4"/>' + b + '</svg>';
+  }
+  function ybApply() { ybSnow(ybOn('snow')); ybLights(ybOn('deco')); ybPaint(); }
+  function ybPaint() {
+    var set = function (id, v) { var b = document.getElementById(id); if (b) b.setAttribute('aria-checked', v ? 'true' : 'false'); };
+    set('ybSnow', !!(YB.cfg && YB.cfg.snow)); set('ybDeco', !!(YB.cfg && YB.cfg.deco)); set('ybPv', ybPv());
+    var n = document.getElementById('ybNote');
+    if (n) n.textContent = ybReduced() ? 'Bu cihazda “hareketi azalt” açık olduğu için kar yağmaz; ışıklar sabit görünür.' : (ybPv() ? 'Önizleme açık: bu cihazda süsler görünüyor, Elif’te yalnızca üstteki anahtarlar açıksa görünür.' : '');
+  }
+  window.ybPaint = ybPaint;
+  function ybWatch(db, onErr) {
+    if (YB.ready) return; YB.ready = true;
+    db.doc('seen/festive').onSnapshot(function (s) { YB.cfg = s.exists ? s.data() : null; ybApply(); }, function () {});
+    ybApply();
+    var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(ybFit, 150); });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.ybsw') : null; if (!b) return;
+      if (!isAdmin()) return;
+      if (b.id === 'ybPv') { LS.set('posta:yb:pv', ybPv() ? '0' : '1'); ybApply(); return; }
+      var k = b.id === 'ybSnow' ? 'snow' : 'deco', o = Object.assign({}, YB.cfg || {});
+      o[k] = !o[k]; o.at = Date.now(); b.disabled = true;
+      state.db.doc('seen/festive').set(o).then(function () { b.disabled = false; }, function (er) { b.disabled = false; fail(er); });
+    });
+  }
 
   init();
 })();
