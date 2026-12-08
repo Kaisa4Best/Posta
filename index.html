@@ -1292,10 +1292,10 @@ body.bday-day .top { border-bottom: 4px solid transparent; border-image: linear-
   <!-- Yılbaşı süsleri (yalnızca yönetici) -->
   <section id="p-nobet" data-panel hidden>
     <div class="sec-head"><h2>Posta Nöbeti</h2></div>
-    <p class="muted small">Sındırgı sokaklarında ve Konyaaltı sahilinde kabuslara karşı nöbet. Kalp, yıldız, dalga ve güllerle yaratıkları kov, her dalganın sonunda çift öpüşsün. Telefonu yan çevirip oyna.</p>
+    <p class="muted small">Sındırgı sokaklarında ve Konyaaltı sahilinde kabuslara karşı nöbet. Kalp, yıldız, dalga ve güllerle yaratıkları kov, her dalganın sonunda çift öpüşsün. Süre 6 dakika ya da sonsuz, ayrıca Eren'le Elif'in karşılıklı Düello modu var. Telefonu yan çevirip oyna.</p>
     <div class="panel" style="margin-top:12px">
       <button type="button" class="btn primary" id="nbPlay">Oyuna gir</button>
-      <p class="muted small" style="margin-top:10px">1 kişilik ya da 2 kişilik (ayrı telefonlarda, canlı). İkiniz de oyunu açıp “2 Kişi”yi seçince Eren başlatır.</p>
+      <p class="muted small" style="margin-top:10px">1 Kişi, Birlikte ya da Düello (ayrı telefonlarda, canlı). İkiniz de oyunu açıp “Birlikte” veya “Düello”yu seçince Eren başlatır.</p>
       <p class="muted small" id="nbBest" role="status"></p>
     </div>
   </section>
@@ -5204,7 +5204,7 @@ function createNobet(O) {
   var VW = 640, VH = 360, WW = 1280, WH = 720, WAVE = 60, WINT = 360;
   var root, stage, cv, cx, ui = {}, built = false;
   var G = null, role = 'solo', li = 0, mode = 'solo', raf = 0, lastT = 0, muted = false, keys = {}, joy = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
-  var sel = { mode: 'solo', who: 'eren', outfit: 'gunluk', stage: 0 };
+  var sel = { endless: '0', mode: 'solo', who: 'eren', outfit: 'gunluk', stage: 0 };
   var NET = { gin: { x: 0, y: 0 }, lastIn: 0, ch: null, partner: false, partnerOut: 'gunluk', snaps: [], lastSnap: 0, sendT: 0, inT: 0, lost: false };
   var AC = null, sfxT = {};
   var NAMES = O.names || { A: 'Eren', B: 'Elif' };
@@ -5247,7 +5247,7 @@ function createNobet(O) {
       ok = G.players.every(function (q) { return (q.x - x) * (q.x - x) + (q.y - y) * (q.y - y) > 170 * 170; });
     }
     if (!ok) return;
-    var k = (1 + G.t / 150) * (type === 4 ? (G.players.length > 1 ? 1.7 : 1) : 1);
+    var k = (1 + Math.min(G.t, 360) / 150 + Math.max(0, G.t - 360) / 300) * (type === 4 ? (G.players.length > 1 ? 1.7 : 1) : 1);
     var e = { id: G.nid++, type: type, x: x, y: y, hp: T.hp * k * (type === 4 ? (1 + G.t / 400) : 1), mhp: 0, spd: T.spd * (1 + rnd(-0.1, 0.1)), dmg: T.dmg * (1 + G.t / 400), r: T.r, kx: 0, ky: 0, fl: 0, ph: Math.random() * 6, an: 0, sh: {}, boss: !!boss };
     e.mhp = e.hp; G.en.push(e); if (boss) G.bossAlive = 1;
   }
@@ -5312,11 +5312,15 @@ function createNobet(O) {
   }
 
   /* ---------- romantik ara sahne ---------- */
+  var BDUR = { dans: 3.4, poz: 5 };
+  function csPos(cs) { var t = cs.t, i, d; for (i = 0; i < cs.beats.length; i++) { d = BDUR[cs.beats[i]] || cs.per; if (t < d || i === cs.beats.length - 1) return { bi: i, u: clamp(t / d, 0, 1) }; t -= d; } return { bi: 0, u: 0 }; }
+  function csTotal(cs) { var s = 0; cs.beats.forEach(function (b) { s += BDUR[b] || cs.per; }); return s; }
   function startCutscene(last) {
-    var beats = shuffle(['el', 'bel', 'yanak', 'dudak']).slice(0, 2);
-    if (Math.random() < 0.2) beats.push('kucak');
+    var beats = G.pvp ? ['dudak'] : shuffle(['el', 'bel', 'yanak', 'dudak']).slice(0, 2);
+    if (!G.pvp) beats.push('opus', 'kucak');
     if (last) beats.push('final');
-    G.cs = { beats: beats, t: 0, per: 2.6, wave: G.wave, last: !!last };
+    if (!G.pvp && G.outs && G.outs.A === 'ozel' && G.outs.B === 'ozel') beats.push('dans', 'poz');
+    G.cs = { beats: beats, t: 0, per: 2.6, wave: G.wave, last: !!last, pvp: !!G.pvp };
     G.ev.push(['c', beats.join(','), last ? 1 : 0]);
     G.en = []; G.shots = []; G.dl = []; G.fx = []; G.bossAlive = 0;
   }
@@ -5325,7 +5329,7 @@ function createNobet(O) {
   function update(dt) {
     var g = G, i, k, e, p;
     if (g.over) return;
-    if (g.cs) { g.cs.t += dt; g.players.forEach(function (q) { q.inv = 1; }); if (g.cs.t >= g.cs.beats.length * g.cs.per) { var last = g.cs.last; g.cs = null; if (last) { endGame(2); return; } g.wave++; g.toast = 'Dalga ' + g.wave; g.toastT = 2.5; } return; }
+    if (g.cs) { g.cs.t += dt; g.players.forEach(function (q) { q.inv = 1; }); if (g.cs.t >= csTotal(g.cs)) { var last = g.cs.last; g.cs = null; if (last) { endGame(2); return; } g.wave++; g.toast = 'Dalga ' + g.wave; g.toastT = 2.5; } return; }
     var anyCh = g.players.some(function (q) { return q.choices; });
     if (anyCh && mode === 'solo') return;
     if (anyCh) dt *= 0.2;
@@ -5334,7 +5338,7 @@ function createNobet(O) {
     g.players.forEach(function (q, qi) {
       if (q.inv > 0) q.inv -= dt;
       if (q.dead) {
-        if (q.gone) return;
+        if (q.gone || g.pvp) return;
         var near = g.players.some(function (o) { return !o.dead && Math.abs(o.x - q.x) < 28 && Math.abs(o.y - q.y) < 22; });
         q.rev = near ? q.rev + dt / 2.5 : Math.max(0, q.rev - dt * 0.5);
         if (q.rev >= 1) { q.dead = 0; q.rev = 0; q.hp = q.mhp * 0.5; q.inv = 1.5; g.toast = NAMES[q.id ? 'B' : 'A'] + ' ayağa kalktı'; g.toastT = 1.8; sfx(700, 0.3, 'triangle', 0.05); }
@@ -5345,11 +5349,11 @@ function createNobet(O) {
       if (q.mv) { q.x += vx * q.spd * dt; q.y += vy * q.spd * dt; if (Math.abs(vx) > 0.2) q.face = vx > 0 ? 1 : -1; }
       walkClamp(q, 10); q.anim += dt * (q.mv ? 1 : 0.4);
       if (q.ps.reg) q.hp = Math.min(q.mhp, q.hp + 0.5 * q.ps.reg * dt);
-      weapons(q, dt);
+      if (g.pvp) pvpWeapon(q, dt); else weapons(q, dt);
     });
     /* mermiler */
     for (i = 0; i < g.shots.length; i++) {
-      var s = g.shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      var s = g.shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; if (g.pvp) pvpHit(s);
       for (k = 0; k < g.en.length && s.life > 0; k++) { e = g.en[k]; if (e.dead || s.hit[e.id]) continue; var dx = e.x - s.x, dy = e.y - s.y; if (dx * dx + dy * dy < (e.r + 4) * (e.r + 4)) { s.hit[e.id] = 1; hitEnemy(e, s.dmg, s.vx * 0.04, s.vy * 0.04); s.pierce--; if (s.pierce < 0) s.life = 0; } }
     }
     g.shots = g.shots.filter(function (s) { return s.life > 0; });
@@ -5388,15 +5392,44 @@ function createNobet(O) {
     g.parts = g.parts.filter(function (q) { return q.life > 0; });
     /* dogma */
     g.spawnT -= dt;
-    if (g.spawnT <= 0 && g.en.length < 110) { g.spawnT = Math.max(0.16, 0.85 - g.t / 520); var n = Math.min(5, 1 + Math.floor(g.t / 70)); for (i = 0; i < n; i++) spawnEnemy(pickType(), false); }
-    [90, 210, 330].forEach(function (b) { if (g.t >= b && !g.boss[b]) { g.boss[b] = 1; spawnEnemy(4, true); g.toast = 'Kabus Kralı geliyor!'; g.toastT = 3; sfx(90, 0.6, 'sawtooth', 0.06); } });
+    if (!g.pvp && g.spawnT <= 0 && g.en.length < 110) { g.spawnT = Math.max(0.16, 0.85 - g.t / 520); var n = Math.min(5, 1 + Math.floor(g.t / 70)); for (i = 0; i < n; i++) spawnEnemy(pickType(), false); }
+    if (!g.pvp) { g.bn = g.bn || 0; if (g.t >= 90 + 120 * g.bn && (g.endless || g.bn < 3)) { g.bn++; spawnEnemy(4, true); g.toast = 'Kabus Kralı geliyor!'; g.toastT = 3; sfx(90, 0.6, 'sawtooth', 0.06); } }
+    if (g.pvp) { if (g.rt > 0) { g.rt -= dt; if (g.rt <= 0) pvpReset(); } g.pkT = (g.pkT || 7) - dt; if (g.pkT <= 0 && g.picks.length < 2) { g.pkT = 9; var wk = g.S.walk; g.picks.push({ x: rnd(wk.x0 + 200, wk.x1 - 200), y: rnd(wk.y0 + 30, wk.y1 - 30) }); } }
     /* dalga sonu */
-    if (g.t >= g.wave * WAVE && !g.cs) startCutscene(g.wave * WAVE >= WINT);
-    if (alive().length === 0) endGame(1);
+    if (!g.pvp && g.t >= g.wave * WAVE && !g.cs) startCutscene(!g.endless && g.wave * WAVE >= WINT);
+    if (!g.pvp && alive().length === 0) endGame(1);
+  }
+  function pvpWeapon(p, dt) {
+    var o = G.players[1 - p.id]; p.cd.heart -= dt;
+    if (p.dead || o.dead || G.cs || p.cd.heart > 0) return;
+    var dx = o.x - p.x, dy = (o.y - 18) - (p.y - 20), d = Math.sqrt(dx * dx + dy * dy);
+    if (d > 330) { p.cd.heart = 0.15; return; }
+    var a = Math.atan2(dy, dx);
+    G.shots.push({ x: p.x, y: p.y - 20, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, dmg: 8, life: 1.8, pierce: 0, own: p.id, hit: {} });
+    p.cd.heart = 0.75; sfx(660, 0.05, 'triangle', 0.02, 'shot');
+  }
+  function pvpHit(s) {
+    var o = G.players[1 - s.own]; if (!o || o.dead || o.inv > 0 || s.life <= 0) return;
+    var dx = o.x - s.x, dy = (o.y - 18) - s.y;
+    if (dx * dx + dy * dy < 12 * 12) {
+      o.hp -= s.dmg; o.inv = 0.3; s.life = 0; G.ev.push(['h', o.id]); sfx(120, 0.12, 'sawtooth', 0.05, 'hurt'); pop(o.x, o.y - 20, '#ff4a5a', 6);
+      if (o.hp <= 0) { o.hp = 0; o.dead = 1; pvpRound(s.own); }
+    }
+  }
+  function pvpRound(w) {
+    if (G.rt > 0 || G.cs || G.winner !== undefined) return;
+    G.score[w]++; G.shots = [];
+    if (G.score[w] >= 2) { G.winner = w; startCutscene(true); return; }
+    G.rt = 2.4; G.toast = NAMES[w ? 'B' : 'A'] + ' turu aldı'; G.toastT = 2.2;
+  }
+  function pvpReset() {
+    var w = G.S.walk, cy = (w.y0 + w.y1) / 2;
+    G.players.forEach(function (p, i) { p.x = 540 + i * 200; p.y = cy; p.hp = p.mhp; p.dead = 0; p.inv = 1; p.cd.heart = 0.8; p.face = i ? -1 : 1; });
+    G.shots = []; G.round = (G.round || 0) + 1; G.toast = 'Tur ' + G.round; G.toastT = 1.8;
   }
   function endGame(res) {
-    G.over = res; var k = G.stage + (G.players.length > 1 ? 'x' : 's'), b = BEST[k] || { t: 0, k: 0 }; var t = Math.floor(G.t);
-    if (t > b.t) BEST[k] = { t: t, k: G.kills }; try { O.LS.set('posta:nobet:best', JSON.stringify(BEST)); } catch (e) {}
+    G.over = res; var k = G.stage + (G.players.length > 1 ? 'x' : 's') + (G.endless ? 'e' : ''), b = BEST[k] || { t: 0, k: 0 }; var t = Math.floor(G.t);
+    if (!G.pvp && t > b.t) BEST[k] = { t: t, k: G.kills }; try { O.LS.set('posta:nobet:best', JSON.stringify(BEST)); } catch (e) {}
     G.ev.push(['o', res]);
   }
   /* ---------- cizim ---------- */
@@ -5422,31 +5455,47 @@ function createNobet(O) {
     for (var i = 0; i < n; i++) { var ph = (cs.t * 0.9 + i * 0.37) % 1, sc = (big ? 3 : 2) + (i % 2), x = hx + Math.sin(i * 5 + cs.t * 3) * 16, y = hy - ph * 56; cx.globalAlpha = Math.max(0, 1 - ph); cx.drawImage(ESPR.HEART, Math.round(x - 3.5 * sc), Math.round(y - 3 * sc), 7 * sc, 6 * sc); }
     cx.globalAlpha = 1;
   }
-  function big(who, out, x, fy, rot, sy, bob) {
-    var spr = SPR.get(who, out, 0); cx.save(); cx.translate(Math.round(x), Math.round(fy + (bob || 0))); cx.rotate(rot || 0); cx.scale(4, 4 * (sy || 1)); cx.drawImage(spr, -16, -42); cx.restore();
+  function big(who, out, x, fy, rot, sy, bob, sx, pv) {
+    var spr = SPR.get(who, out, 0); cx.save(); cx.translate(Math.round(x), Math.round(fy + (bob || 0))); if (pv) { cx.translate(0, -pv); cx.rotate(rot || 0); cx.translate(0, pv); } else cx.rotate(rot || 0); cx.scale(4 * (sx === undefined ? 1 : sx), 4 * (sy || 1)); cx.drawImage(spr, -16, -42); cx.restore();
   }
   function drawCS(V) {
-    var cs = V.cs, per = cs.per, bi = Math.min(cs.beats.length - 1, Math.floor(cs.t / per)), u = clamp((cs.t - bi * per) / per, 0, 1), beat = cs.beats[bi], outs = V.outs, FY = 318;
+    var cs = V.cs, cp = csPos(cs), bi = cp.bi, u = cp.u, beat = cs.beats[bi], outs = V.outs, FY = 318, sxL = 1, pvE = 0, pvL = 0, flash = 0;
     cx.fillStyle = 'rgba(18,8,34,.78)'; cx.fillRect(0, 0, VW, VH); cx.fillStyle = '#000'; cx.fillRect(0, 0, VW, 26); cx.fillRect(0, VH - 26, VW, 26);
     var a = clamp(u / 0.3, 0, 1), ea = a * a * (3 - 2 * a), k = clamp((u - 0.3) / 0.7, 0, 1), env = clamp(k * 5, 0, 1) * clamp((1 - k) * 5, 0, 1);
+    if (beat === 'opus' || beat === 'kucak') ea = 1;
+    if (beat === 'opus') env = clamp(u / 0.25, 0, 1);
     var xE = 150 + 95 * ea, xL = 490 - 95 * ea, rE = 0, rL = 0, sE = 1, yL = 0, hx = 320, hy = 150, nh = 4, bg = false, capt = '';
     var E = NAMES.A, L = NAMES.B, bobE = Math.sin(cs.t * 5) * 1.5, bobL = Math.cos(cs.t * 5) * 1.5, xLc = xL;
     if (beat === 'el') { rE = 0.2 * env; xE += 8 * env; sE = 1 - 0.08 * env; hx = xL - 50; hy = FY - 80; capt = E + ', ' + L + "'in " + HOLD.el; }
     else if (beat === 'yanak') { rE = 0.22 * env; xE += 36 * env; rL = -0.05 * env; hx = xL - 8; hy = FY - 150; capt = E + ', ' + L + "'in " + HOLD.yanak; }
-    else if (beat === 'dudak') { rE = 0.2 * env; rL = -0.2 * env; xE += 30 * env; xLc = xL - 30 * env; hx = 320; hy = FY - 156; nh = 7; bg = true; capt = E + ', ' + L + "'in " + HOLD.dudak; }
+    else if (beat === 'dudak') { rE = 0.2 * env; rL = -0.2 * env; xE += 30 * env; xLc = xL - 30 * env; hx = 320; hy = FY - 156; nh = 7; bg = true; capt = cs.pvp ? 'Barıştılar ♥' : E + ', ' + L + "'in " + HOLD.dudak; }
     else if (beat === 'bel') { sE = 0.78; xE += 24 * env; rE = 0.12 * env; hx = xL - 22; hy = FY - 90; capt = E + ', ' + L + "'in " + HOLD.bel; }
+    else if (beat === 'opus') { rE = 0.2 * env; rL = -0.2 * env; xE += 30 * env; xLc = xL - 30 * env; hx = 320; hy = FY - 156; nh = 7; bg = true; capt = 'Uzun, tatlı bir öpücük…'; }
     else if (beat === 'kucak') {
-      capt = L + ', ' + E + "'in kucağına atladı!";
-      if (u < 0.3) { xLc = xL; } else if (k < 0.4) { xLc = xL - (xL - (xE + 44)) * (k / 0.4); yL = -Math.sin(Math.PI * (k / 0.4)) * 64; }
-      else { xLc = xE + 44; yL = -52; rE = 0.06 * env; rL = -0.14 * env; hx = (xE + xLc) / 2; hy = FY - 170; nh = 9; bg = true; capt = L + ', ' + E + "'in kucağında, öpüşüyorlar."; }
+      var tt = clamp((u - 0.15) / 0.35, 0, 1), kk = clamp((u - 0.5) / 0.15, 0, 1);
+      xE = 275; xLc = 365 - 46 * tt; yL = -52 * tt - Math.sin(Math.PI * tt) * 34; rE = 0.2 * (1 - tt) + 0.06 * kk; rL = -0.2 * (1 - tt) - 0.14 * kk;
+      if (u < 0.15) { hx = 320; hy = FY - 156; nh = 5; bg = true; } else if (tt < 1) { hx = 320; hy = FY - 190; nh = 2; } else { hx = (xE + xLc) / 2; hy = FY - 170; nh = 9; bg = true; }
+      capt = u < 0.5 ? L + ', ' + E + "'in kucağına atlıyor!" : L + ', ' + E + "'in kucağında, öpüşüyorlar.";
+    }
+    else if (beat === 'dans') {
+      var sw = Math.sin(cs.t * 2.4), hb = Math.sin(cs.t * 4.8);
+      xE = 290 + 24 * sw; xLc = 352 + 24 * sw; rE = 0.1 * hb; rL = -0.1 * hb; bobE = bobL = -Math.abs(hb) * 4;
+      if (u > 0.45 && u < 0.75) sxL = Math.cos((u - 0.45) / 0.3 * 12.566);
+      hx = (xE + xLc) / 2; hy = FY - 175; nh = 6; bg = true; capt = E + ' ve ' + L + ' dans ediyor ♪';
+      txt('♪', xE - 70 + 10 * Math.sin(cs.t * 3), 120 - ((cs.t * 30) % 40), 16, '#ffd84a'); txt('♫', xLc + 80 - 10 * Math.sin(cs.t * 3), 150 - ((cs.t * 24) % 40), 14, '#ffb3c8');
+    }
+    else if (beat === 'poz') {
+      var dp = clamp(u / 0.3, 0, 1), dd = dp * dp * (3 - 2 * dp), ret = clamp((u - 0.6) / 0.1, 0, 1), pose = dd * (1 - ret * ret * (3 - 2 * ret));
+      xE = 285; xLc = 352 - 16 * pose; rE = 0.14 * pose; rL = 0.95 * pose; pvE = pvL = 72; bobE = bobL = pose < 0.5 ? Math.sin(cs.t * 3) * 1.5 : 0;
+      hx = xLc; hy = FY - 150; nh = pose > 0.9 ? 8 : 3; bg = pose > 0.9;
+      flash = clamp(1 - Math.abs(u - 0.6) / 0.04, 0, 1);
+      capt = u < 0.6 ? 'Son figür… ♥' : cs.last ? 'Birlikte, hep birlikte.' : 'Sıradaki dalga başlıyor!';
     }
     else if (beat === 'final') { xE = 285 + 4 * Math.sin(cs.t); xLc = 350; rE = 0.14; rL = -0.14; hx = 310; hy = FY - 160; nh = 12; bg = true; capt = 'Birlikte, hep birlikte.'; }
-    if (beat !== 'kucak' && beat !== 'final') xLc = xLc === xL ? xL : xLc;
-    var els = [[xE, FY, rE, sE, bobE, 0], [xLc, FY + yL, rL, 1, bobL, 1]];
-    if (beat === 'kucak' && k >= 0.4) els.sort(function (p, q) { return p[5] - q[5]; });
-    big('eren', outs.A, xE, FY, rE, sE, bobE); big('elif', outs.B, xLc, FY + yL, rL, 1, bobL);
+    big('eren', outs.A, xE, FY, rE, sE, bobE, 1, pvE); big('elif', outs.B, xLc, FY + yL, rL, 1, bobL, sxL, pvL);
+    if (flash > 0) { cx.fillStyle = 'rgba(255,255,255,' + (flash * 0.85) + ')'; cx.fillRect(0, 0, VW, VH); }
     drawHearts(hx, hy, nh, cs, bg);
-    txt(cs.last ? 'BÖLÜM TAMAM' : 'DALGA ' + cs.wave + ' TAMAM', VW / 2, 13, 11, '#ffd84a');
+    txt(cs.pvp ? 'MAÇ BİTTİ' : cs.last ? 'BÖLÜM TAMAM' : 'DALGA ' + cs.wave + ' TAMAM', VW / 2, 13, 11, '#ffd84a');
     txt(capt, VW / 2, VH - 13, 12, '#fff');
   }
   function draw(V) {
@@ -5471,7 +5520,16 @@ function createNobet(O) {
     hud(V);
     if (V.cs) drawCS(V);
   }
+  function hudPvp(V) {
+    var p0 = V.players[0], p1 = V.players[1], me = V.players[li] || p0, oth = V.players[1 - li];
+    bar(175, 8, 140, 10, p0.hp / p0.mhp, '#ff4f6d'); bar(325, 8, 140, 10, p1.hp / p1.mhp, '#ff9fb4');
+    txt(NAMES.A, 175, 25, 8, '#ffd9e2', 'left'); txt(NAMES.B, 465, 25, 8, '#ffd9e2', 'right');
+    txt((V.score ? V.score[0] : 0) + ' - ' + (V.score ? V.score[1] : 0), 320, 27, 12, '#ffd84a');
+    if (V.toastT > 0 && V.toast) txt(V.toast, VW / 2, 74, 15, '#ffd84a');
+    if (oth && !oth.dead && !V.cs) { var dx = oth.x - V.cam.x, dy = oth.y - 20 - V.cam.y; if (dx < 6 || dx > VW - 6 || dy < 6 || dy > VH - 6) { var ax = clamp(dx, 14, VW - 14), ay = clamp(dy, 40, VH - 14); cx.drawImage(ESPR.HEART, Math.round(ax - 7), Math.round(ay - 6), 14, 12); } }
+  }
   function hud(V) {
+    if (V.pvp) { hudPvp(V); return; }
     var me = V.players[li] || V.players[0], oth = V.players.length > 1 ? V.players[1 - li] : null, s;
     var hx = VW / 2 - 70; bar(hx, 6, 140, 10, me.hp / me.mhp, '#ff4f6d'); txt(Math.ceil(me.hp) + '/' + me.mhp, VW / 2, 11, 8, '#fff');
     bar(hx, 19, 140, 4, me.xp / me.need, '#4cc9ff'); txt('Sv ' + me.lvl, hx - 14, 15, 9, '#ffd84a', 'right');
@@ -5517,31 +5575,31 @@ function createNobet(O) {
   }
   function onBye() {
     if (scr !== 'play' || !G || G.over) { NET.partner = false; updMenu(); return; }
-    if (role === 'host') { var q = G.players[1]; if (q) { q.dead = 1; q.gone = 1; } G.toast = NAMES.B + ' ayrıldı'; G.toastT = 3; }
+    if (role === 'host') { if (G.pvp) { G.over = 3; G.ev.push(['o', 3]); } else { var q = G.players[1]; if (q) { q.dead = 1; q.gone = 1; } G.toast = NAMES.B + ' ayrıldı'; G.toastT = 3; } }
     else if (role === 'guest') { G.over = 3; G.ev.push(['o', 3]); }
   }
   function onStart(pl) {
     if (O.me === 'A' || !pl.outs) return;
-    sel.stage = pl.stage | 0; mode = 'duo'; role = 'guest'; li = 1;
-    newGame(sel.stage, ['eren', 'elif'], [pl.outs.A, pl.outs.B]); G.outs = pl.outs; NET.lastSnap = performance.now(); enterPlay();
+    sel.stage = pl.stage | 0; mode = pl.mode || 'duo'; role = 'guest'; li = 1;
+    newGame(sel.stage, ['eren', 'elif'], [pl.outs.A, pl.outs.B]); G.outs = pl.outs; setupMode(mode === 'pvp', !!pl.endless); NET.lastSnap = performance.now(); enterPlay();
   }
   function buildSnap() {
     var g = G, ps = g.players, bf = 0;
     var pl = ps.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), hp: Math.ceil(p.hp), mhp: p.mhp, face: p.face, mv: p.mv, dead: p.dead, rev: +(p.rev || 0).toFixed(2), inv: p.inv > 0 ? 1 : 0, lvl: p.lvl, xp: p.xp, need: p.need, ch: p.choices, w: p.w, ps: p.ps }; });
     function near(x, y, rx, ry) { for (var i = 0; i < ps.length; i++) if (Math.abs(x - ps[i].x) < rx && Math.abs(y - ps[i].y) < ry) return true; return false; }
     var en = []; g.en.forEach(function (e) { if (e.boss) bf = e.hp / e.mhp; if (en.length < 140 && near(e.x, e.y, 380, 250)) en.push([e.id, e.type, Math.round(e.x), Math.round(e.y), e.fl > 0 ? 1 : 0]); });
-    return { t: +g.t.toFixed(2), wave: g.wave, kills: g.kills, toast: g.toast, tt: +g.toastT.toFixed(1), bf: +bf.toFixed(3), over: g.over, pl: pl, en: en,
+    return { t: +g.t.toFixed(2), wave: g.wave, kills: g.kills, toast: g.toast, tt: +g.toastT.toFixed(1), bf: +bf.toFixed(3), over: g.over, sc: g.score, wn: g.winner, rd: g.round, pl: pl, en: en,
       sh: g.shots.map(function (s) { return [Math.round(s.x), Math.round(s.y), Math.round(s.vx), Math.round(s.vy)]; }).slice(0, 60),
       gm: g.gems.filter(function (q) { return near(q.x, q.y, 380, 250); }).slice(0, 80).map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }),
       pk: g.picks.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }),
       fx: g.fx.map(function (f) { return [f.x | 0, f.y | 0, f.r | 0, f.max]; }),
       dl: g.dl.map(function (d) { return [d.x | 0, d.y | 0, d.r, +(d.at - g.t).toFixed(2)]; }),
-      cs: g.cs ? { beats: g.cs.beats, per: g.cs.per, wave: g.cs.wave, last: g.cs.last, t: +g.cs.t.toFixed(2) } : null, ev: g.ev.slice(-50) };
+      cs: g.cs ? { beats: g.cs.beats, per: g.cs.per, wave: g.cs.wave, last: g.cs.last, pvp: g.cs.pvp, t: +g.cs.t.toFixed(2) } : null, ev: g.ev.slice(-50) };
   }
   function applySnap(s) {
     var g = G, old = {}, i;
     NET.lastSnap = performance.now();
-    g.t = s.t; g.wave = s.wave; g.kills = s.kills; g.toast = s.toast; g.toastT = s.tt; g.bossF = s.bf;
+    g.t = s.t; g.wave = s.wave; g.kills = s.kills; g.toast = s.toast; g.toastT = s.tt; g.bossF = s.bf; g.score = s.sc || [0, 0]; g.winner = s.wn; g.round = s.rd;
     (s.pl || []).forEach(function (d, i) {
       var p = g.players[i]; if (!p) return;
       if (i === li) { var dd = Math.abs(d.x - p.x) + Math.abs(d.y - p.y); if (dd > 50 || p.dead !== d.dead) { p.x = d.x; p.y = d.y; } else { p.x += (d.x - p.x) * 0.2; p.y += (d.y - p.y) * 0.2; } }
@@ -5555,7 +5613,7 @@ function createNobet(O) {
     g.picks = (s.pk || []).map(function (a) { return { x: a[0], y: a[1] }; });
     g.fx = (s.fx || []).map(function (a) { return { k: 'nova', x: a[0], y: a[1], r: a[2], max: a[3] }; });
     g.dl = (s.dl || []).map(function (a) { return { x: a[0], y: a[1], r: a[2], at: g.t + a[3] }; });
-    if (s.cs) { if (!g.cs) g.cs = { beats: s.cs.beats, per: s.cs.per, wave: s.cs.wave, last: s.cs.last, t: s.cs.t }; else if (Math.abs(g.cs.t - s.cs.t) > 0.3) g.cs.t = s.cs.t; } else g.cs = null;
+    if (s.cs) { if (!g.cs) g.cs = { beats: s.cs.beats, per: s.cs.per, wave: s.cs.wave, last: s.cs.last, pvp: s.cs.pvp, t: s.cs.t }; else if (Math.abs(g.cs.t - s.cs.t) > 0.3) g.cs.t = s.cs.t; } else g.cs = null;
     (s.ev || []).forEach(function (v) {
       var k = v[0];
       if (k === 'k') { pop(v[1], v[2], '#9bd86a', 5); sfx(300 + Math.random() * 120, 0.06, 'square', 0.02, 'kill'); }
@@ -5590,7 +5648,7 @@ function createNobet(O) {
     NET.sendT += dt;
     if (NET.sendT >= 1 / 15) { NET.sendT = 0; nsend('snap', buildSnap()); G.ev.length = 0; }
     var q = G.players[1];
-    if (q && !q.gone && !G.over && performance.now() - NET.lastIn > 5000) { q.dead = 1; q.gone = 1; G.toast = NAMES.B + ' bağlantıyı kaybetti'; G.toastT = 3; }
+    if (q && !q.gone && !G.over && performance.now() - NET.lastIn > 5000) { if (G.pvp) { G.over = 3; G.ev.push(['o', 3]); } else { q.dead = 1; q.gone = 1; G.toast = NAMES.B + ' bağlantıyı kaybetti'; G.toastT = 3; } }
   }
 
   /* ---------- arayuz ---------- */
@@ -5607,9 +5665,10 @@ function createNobet(O) {
     var stg = STAGES.map(function (s, i) { return '<button data-v="' + i + '">' + s.title + '<small>' + s.place + ' · ' + s.sub + '</small></button>'; }).join('');
     ui.menu = el('div', 'nb-layer nb-menu',
       '<h1>POSTA <span>NÖBETİ</span></h1><div class="nb-sub">Kabusları kalp, yıldız ve güllerle kov. Her dalganın sonunda öpücük var.</div>' +
-      '<div class="nb-col" style="left:18px;width:178px"><h3>OYUN</h3><div class="nb-seg" data-k="mode"><button data-v="solo">1 Kişi</button><button data-v="duo">2 Kişi</button></div>' +
+      '<div class="nb-col" style="left:18px;width:178px"><h3>OYUN</h3><div class="nb-seg" data-k="mode"><button data-v="solo">1 Kişi</button><button data-v="duo">Birlikte</button><button data-v="pvp">Düello</button></div>' +
       '<h3>KARAKTER</h3><div class="nb-seg" data-k="who"><button data-v="eren">Eren</button><button data-v="elif">Elif</button></div>' +
-      '<h3>KIYAFET</h3><div class="nb-seg" data-k="outfit"><button data-v="gunluk">Günlük</button><button data-v="asker">Kamuflaj</button><button data-v="ozel" class="oz">Takım</button></div></div>' +
+      '<h3>KIYAFET</h3><div class="nb-seg" data-k="outfit"><button data-v="gunluk">Günlük</button><button data-v="asker">Kamuflaj</button><button data-v="ozel" class="oz">Takım</button></div>' +
+      '<h3>SÜRE</h3><div class="nb-seg" data-k="endless"><button data-v="0">6 dakika</button><button data-v="1">Sonsuz</button></div></div>' +
       '<div class="nb-col" style="left:208px;width:206px"><h3>BÖLGE</h3><div class="nb-stg" data-k="stage">' + stg + '</div></div>' +
       '<div class="nb-pv" style="left:430px;top:58px;width:192px;height:196px"><canvas width="96" height="132"></canvas></div>' +
       '<div class="nb-foot"><button class="nb-go">BAŞLA</button><div class="nb-st"></div><button class="nb-ghost nb-exit">Çık</button></div>');
@@ -5627,7 +5686,7 @@ function createNobet(O) {
       if (b.classList.contains('nb-go')) { startGame(); return; }
       var g = b.parentNode.getAttribute('data-k'), v = b.getAttribute('data-v'); if (!g || b.disabled) return;
       sel[g] = g === 'stage' ? (v | 0) : v;
-      if (g === 'mode') { if (v === 'duo') { sel.who = O.me === 'A' ? 'eren' : 'elif'; joinNet(); } else leaveNet(); }
+      if (g === 'mode') { if (v !== 'solo') { sel.who = O.me === 'A' ? 'eren' : 'elif'; joinNet(); } else leaveNet(); }
       if (g === 'outfit') track();
       updMenu();
     });
@@ -5637,7 +5696,7 @@ function createNobet(O) {
     ui.bx.addEventListener('click', function () { if (scr === 'play') toMenu(); else close(); });
     ui.bs.addEventListener('click', function () { muted = !muted; ui.bs.style.opacity = muted ? 0.4 : 1; });
     ui.bp.addEventListener('click', function () { setPause(!paused); });
-    ui.skip.addEventListener('click', function () { if (G && G.cs && role === 'solo') G.cs.t = G.cs.beats.length * G.cs.per; });
+    ui.skip.addEventListener('click', function () { if (G && G.cs && role === 'solo') G.cs.t = csTotal(G.cs); });
     root.addEventListener('pointerdown', function (e) {
       if (scr !== 'play' || joy.id !== null || e.target.closest('button') || e.target.closest('.nb-layer.on')) return;
       joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; ui.joy.style.left = e.clientX + 'px'; ui.joy.style.top = e.clientY + 'px'; ui.joy.style.display = 'block'; ui.joy.firstChild.style.transform = 'none';
@@ -5662,23 +5721,24 @@ function createNobet(O) {
   }
   function updMenu() {
     if (!built) return;
-    var duo = sel.mode === 'duo', mm = ui.menu;
+    var duo = sel.mode !== 'solo', mm = ui.menu;
     if (duo) sel.who = O.me === 'A' ? 'eren' : 'elif';
     Array.prototype.forEach.call(mm.querySelectorAll('.nb-seg,.nb-stg'), function (g) {
       var k = g.getAttribute('data-k');
       Array.prototype.forEach.call(g.children, function (b) {
         var v = b.getAttribute('data-v'), on = String(sel[k]) === v; b.classList.toggle('on', on);
-        if (k === 'mode' && v === 'duo') b.disabled = !netOn();
+        if (k === 'mode' && v !== 'solo') b.disabled = !netOn();
+        if (k === 'endless') b.disabled = sel.mode === 'pvp' || (duo && O.me !== 'A');
         if (k === 'who') b.disabled = duo;
         if (k === 'stage') b.disabled = duo && O.me !== 'A';
         if (b.classList.contains('oz')) b.textContent = sel.who === 'eren' ? 'Takım' : 'Gelinlik';
       });
     });
-    var best = BEST[sel.stage + (duo ? 'x' : 's')], msg = '';
+    var best = BEST[sel.stage + (duo ? 'x' : 's') + (sel.endless === '1' ? 'e' : '')], msg = '';
     if (duo) {
       var oth = O.me === 'A' ? NAMES.B : NAMES.A;
-      if (!NET.partner) msg = oth + ' bekleniyor… ' + oth + ' de oyunu açıp “2 Kişi”yi seçsin.';
-      else msg = O.me === 'A' ? oth + ' hazır. Başlatabilirsin.' : NAMES.A + ' başlatınca oyun açılır.';
+      if (!NET.partner) msg = oth + ' bekleniyor… ' + oth + ' de oyunu açıp “Birlikte” ya da “Düello”yu seçsin.';
+      else msg = O.me === 'A' ? oth + ' hazır. ' + (sel.mode === 'pvp' ? 'İlk 2 turu alan kazanır. ' : '') + 'Başlatabilirsin.' : NAMES.A + ' başlatınca oyun açılır.';
     } else msg = best ? 'En iyi: ' + fmt(best.t) + ' · ' + best.k + ' yaratık' : 'Dalgalar 60 sn. 6 dakika dayan.';
     ui.st.textContent = msg; ui.go.disabled = duo && !(O.me === 'A' && NET.partner);
     ui.go.textContent = duo && O.me !== 'A' ? 'BEKLE' : 'BAŞLA';
@@ -5694,14 +5754,18 @@ function createNobet(O) {
     var S = G.S; ui.sign.innerHTML = '<b>' + S.place + '</b><i>' + S.sub + '</i><u>' + S.title + '</u>'; ui.sign.style.display = 'block';
     ui.bp.style.display = mode === 'solo' ? '' : 'none'; ui.bs.style.display = ui.bx.style.display = '';
   }
+  function setupMode(pvp, endless) {
+    G.pvp = !!pvp; G.endless = !!endless; G.score = [0, 0]; G.round = 0; G.rt = 0; G.winner = undefined;
+    if (G.pvp) pvpReset(); else if (G.endless) { G.toast = 'Dalga 1 · Sonsuz'; G.toastT = 2.5; }
+  }
   function startGame() {
-    var duo = sel.mode === 'duo';
+    var duo = sel.mode !== 'solo';
     if (duo) {
       if (O.me !== 'A' || !NET.partner) return;
-      mode = 'duo'; role = 'host'; li = 0; var outs = { A: sel.outfit, B: NET.partnerOut };
-      newGame(sel.stage, ['eren', 'elif'], [outs.A, outs.B]); G.outs = outs; nsend('start', { stage: sel.stage, outs: outs });
+      mode = sel.mode; role = 'host'; li = 0; var outs = { A: sel.outfit, B: NET.partnerOut }, en = sel.endless === '1' && mode !== 'pvp';
+      newGame(sel.stage, ['eren', 'elif'], [outs.A, outs.B]); G.outs = outs; setupMode(mode === 'pvp', en); nsend('start', { stage: sel.stage, outs: outs, mode: mode, endless: en });
     } else {
-      mode = 'solo'; role = 'solo'; li = 0; newGame(sel.stage, [sel.who], [sel.outfit]); G.outs = { A: sel.outfit, B: sel.outfit };
+      mode = 'solo'; role = 'solo'; li = 0; newGame(sel.stage, [sel.who], [sel.outfit]); G.outs = { A: sel.outfit, B: sel.outfit }; setupMode(false, sel.endless === '1');
     }
     G.bossF = 0; enterPlay();
     try { var r = root.requestFullscreen && root.requestFullscreen(); if (r && r.catch) r.catch(function () {}); if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); } catch (e) {}
@@ -5725,15 +5789,17 @@ function createNobet(O) {
   }
   function endUI() {
     if (!G.over || endShown) return; endShown = true; ui.lvl.classList.remove('on'); ui.pau.classList.remove('on'); ui.skip.style.display = 'none';
-    var r = G.over, k = G.stage + (G.players.length > 1 ? 'x' : 's'), b = BEST[k], again = role !== 'guest' ? '<button class="nb-go" data-a="again" style="flex:none;width:130px">TEKRAR</button>' : '';
-    ui.end.innerHTML = '<h2>' + (r === 2 ? 'Nöbet tamam ♥' : r === 3 ? 'Bağlantı koptu' : 'Nöbet bitti') + '</h2><p>' +
-      (r === 2 ? 'Altı dakika dayandınız, kabus kovuldu.' : r === 3 ? 'Eşin bağlantısı kesildi.' : 'Kabuslar bu kez kazandı.') + '</p><p>Süre ' + fmt(G.t) + ' · ' + G.kills + ' yaratık' + (b ? ' · En iyi ' + fmt(b.t) : '') + '</p><div class="row">' + again + '<button class="nb-ghost" data-a="menu">Menüye dön</button></div>';
+    var r = G.over, k = G.stage + (G.players.length > 1 ? 'x' : 's') + (G.endless ? 'e' : ''), b = G.pvp ? null : BEST[k], again = role !== 'guest' ? '<button class="nb-go" data-a="again" style="flex:none;width:130px">TEKRAR</button>' : '';
+    var ttl = G.pvp && r === 2 ? NAMES[G.winner ? 'B' : 'A'] + ' kazandı ♥' : r === 2 ? 'Nöbet tamam ♥' : r === 3 ? 'Bağlantı koptu' : 'Nöbet bitti';
+    var l1 = G.pvp && r === 2 ? 'Düello bitti, sonunda barıştınız.' : r === 2 ? 'Altı dakika dayandınız, kabus kovuldu.' : r === 3 ? 'Eşin bağlantısı kesildi.' : G.endless ? 'Sonsuz nöbet burada bitti. Bir daha dene!' : 'Kabuslar bu kez kazandı.';
+    var l2 = G.pvp ? 'Skor ' + G.score[0] + ' – ' + G.score[1] : 'Süre ' + fmt(G.t) + ' · ' + G.kills + ' yaratık' + (b ? ' · En iyi ' + fmt(b.t) : '');
+    ui.end.innerHTML = '<h2>' + ttl + '</h2><p>' + l1 + '</p><p>' + l2 + '</p><div class="row">' + again + '<button class="nb-ghost" data-a="menu">Menüye dön</button></div>';
     ui.end.classList.add('on');
   }
   function cutSfx() {
     if (!G.cs) { csBi = -1; ui.skip.style.display = 'none'; return; }
     ui.skip.style.display = role === 'solo' ? 'block' : 'none';
-    var bi = Math.min(G.cs.beats.length - 1, Math.floor(G.cs.t / G.cs.per)); if (bi !== csBi) { csBi = bi; sfx(784, 0.22, 'sine', 0.05); setTimeout(function () { sfx(988, 0.3, 'sine', 0.05); }, 140); }
+    var bi = csPos(G.cs).bi; if (bi !== csBi) { csBi = bi; sfx(784, 0.22, 'sine', 0.05); setTimeout(function () { sfx(988, 0.3, 'sine', 0.05); }, 140); }
   }
   function loop(ts) {
     raf = requestAnimationFrame(loop); var dt = Math.min(0.05, (ts - lastT) / 1000 || 0.016); lastT = ts;
@@ -5768,7 +5834,7 @@ function createNobet(O) {
   function nbBest() {
     var b = $('#nbBest'); if (!b) return; var best = {}; try { best = JSON.parse(LS.get('posta:nobet:best') || '{}') || {}; } catch (e) {}
     var f = function (x) { return ('0' + Math.floor(x.t / 60)).slice(-2) + ':' + ('0' + (x.t % 60)).slice(-2) + ' · ' + x.k + ' yaratık'; }, out = [];
-    STAGES.forEach(function (st, i) { if (best[i + 's']) out.push(st.title + ' (1 kişi): ' + f(best[i + 's'])); if (best[i + 'x']) out.push(st.title + ' (2 kişi): ' + f(best[i + 'x'])); });
+    STAGES.forEach(function (st, i) { [['s', '1 kişi'], ['x', 'birlikte'], ['se', '1 kişi, sonsuz'], ['xe', 'birlikte, sonsuz']].forEach(function (m) { if (best[i + m[0]]) out.push(st.title + ' (' + m[1] + '): ' + f(best[i + m[0]])); }); });
     b.textContent = out.length ? 'En iyiler — ' + out.join(' · ') : '';
   }
   function nbOpen() {
